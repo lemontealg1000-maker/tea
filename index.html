@@ -56,7 +56,7 @@
     .btn-warn { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
     .btn-danger { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
     .btn-sm { padding: 5px 10px; font-size: 12px; }
-    .wrap { max-width: 1240px; margin: 0 auto; padding: 16px; }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 16px; }
     .card {
       background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
       padding: 14px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); margin-bottom: 14px;
@@ -66,7 +66,9 @@
       margin-bottom: 12px;
     }
     .week-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .week-label { font-weight: 700; font-size: 15px; min-width: 190px; text-align: center; }
+    .week-label { font-weight: 700; font-size: 15px; min-width: 170px; text-align: center; }
+    .mode-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .mode-switch button { border: none; border-radius: 0; padding: 5px 10px; font-size: 12px; }
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
     .stat {
       background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px;
@@ -75,26 +77,29 @@
     .stat .v { font-size: 20px; font-weight: 700; color: var(--accent); margin-top: 4px; }
     .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
     table { width: 100%; border-collapse: collapse; min-width: 820px; font-size: 13px; }
-    th, td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 8px; text-align: center; vertical-align: middle; }
+    table.month-mode { min-width: 2600px; }
+    th, td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 7px 6px; text-align: center; vertical-align: middle; }
     th:last-child, td:last-child { border-right: none; }
     tr:last-child td { border-bottom: none; }
     th { background: var(--soft); color: var(--text); font-weight: 700; white-space: nowrap; }
     th.is-today { background: var(--today-bg); color: #0369a1; }
-    td.staff-cell { text-align: left; font-weight: 700; min-width: 130px; background: #fafcff; position: sticky; left: 0; z-index: 2; }
+    td.staff-cell { text-align: left; font-weight: 700; min-width: 120px; background: #fafcff; position: sticky; left: 0; z-index: 2; }
     th.staff-head { text-align: left; position: sticky; left: 0; z-index: 3; }
+    th.hours-head, td.hours-cell { position: sticky; right: 0; z-index: 2; }
+    th.hours-head { z-index: 3; }
     .staff-role { font-size: 11px; color: var(--muted); font-weight: 500; margin-top: 2px; }
-    .shift-cell { min-width: 110px; height: 64px; cursor: default; transition: background .12s; }
+    .shift-cell { min-width: 82px; height: 60px; cursor: default; transition: background .12s; }
     .shift-cell.editable { cursor: pointer; }
     .shift-cell.editable:hover { background: #f0f9ff; }
     .shift-cell.is-today { background: #f0f9ff; }
     .shift-badge {
-      display: inline-block; padding: 4px 8px; border-radius: 8px; font-weight: 700; font-size: 12px;
-      background: #e0f2fe; color: #0369a1; line-height: 1.3;
+      display: inline-block; padding: 3px 6px; border-radius: 7px; font-weight: 700; font-size: 11px;
+      background: #e0f2fe; color: #0369a1; line-height: 1.25;
     }
     .shift-badge.off { background: #f1f5f9; color: #64748b; }
     .shift-badge.night { background: #fef3c7; color: #b45309; }
     .shift-badge.full { background: #dcfce7; color: #15803d; }
-    .shift-note { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .shift-note { font-size: 10px; color: var(--muted); margin-top: 2px; }
     .shift-empty { color: #cbd5e1; font-size: 12px; }
     .hours-cell { font-weight: 700; color: var(--accent); background: #fafcff; white-space: nowrap; }
     .form-row { display: grid; grid-template-columns: 1.2fr 1fr auto; gap: 8px; margin-bottom: 10px; }
@@ -163,28 +168,31 @@
   <main class="wrap">
     <div class="stats">
       <div class="stat"><div class="muted">员工总数</div><div id="statStaff" class="v">0</div></div>
-      <div class="stat"><div class="muted">本周已排班次</div><div id="statShifts" class="v">0</div></div>
-      <div class="stat"><div class="muted">本周总工时</div><div id="statHours" class="v">0 小时</div></div>
+      <div class="stat"><div id="statShiftsLabel" class="muted">本周已排班次</div><div id="statShifts" class="v">0</div></div>
+      <div class="stat"><div id="statHoursLabel" class="muted">本周总工时</div><div id="statHours" class="v">0 小时</div></div>
     </div>
 
-    <!-- 周排班表（总览和 Admin 共用，Admin 模式下可点击格子编辑） -->
     <section class="card">
       <div class="toolbar">
         <div class="week-nav">
-          <button class="btn-sm" onclick="shiftWeek(-7)">← 上一周</button>
+          <div class="mode-switch">
+            <button id="modeWeekBtn" class="active" onclick="setViewMode('week')">按周</button>
+            <button id="modeMonthBtn" onclick="setViewMode('month')">按月</button>
+          </div>
+          <button class="btn-sm" onclick="shiftPeriod(-1)">← 上一周期</button>
           <span id="weekLabel" class="week-label"></span>
-          <button class="btn-sm" onclick="shiftWeek(7)">下一周 →</button>
-          <button class="btn-sm btn-accent" onclick="goTodayWeek()">回到本周</button>
+          <button class="btn-sm" onclick="shiftPeriod(1)">下一周期 →</button>
+          <button class="btn-sm btn-accent" onclick="goTodayPeriod()">回到本月/周</button>
         </div>
         <div id="adminWeekTools" class="nav-btns hidden">
-          <button class="btn-sm btn-ok" onclick="copyLastWeek(this)">复制上周排班</button>
-          <button class="btn-sm btn-danger" onclick="clearThisWeek(this)">清空本周</button>
+          <button class="btn-sm btn-ok" onclick="copyPrevPeriod(this)">复制上一周期</button>
+          <button class="btn-sm btn-danger" onclick="clearCurrentPeriod(this)">清空当前</button>
           <button class="btn-sm" onclick="logoutAdmin(this)">退出 Admin</button>
         </div>
       </div>
 
       <div id="editHint" class="muted hidden" style="margin-bottom:8px;">
-        Admin 模式已开启：点击表格中任意日期的格子即可编辑班次。
+        Admin 模式已开启：点击表格中任意日期的格子即可编辑班次（按月视图可左右滑动查看整月）。
       </div>
 
       <div class="table-wrap">
@@ -195,7 +203,6 @@
       </div>
     </section>
 
-    <!-- Admin 员工管理 -->
     <section id="adminStaffCard" class="card hidden">
       <div style="font-weight:700; margin-bottom:10px;">员工管理</div>
       <form id="addStaffForm" class="form-row">
@@ -207,7 +214,6 @@
     </section>
   </main>
 
-  <!-- 编辑班次弹窗 -->
   <div id="shiftModal" class="modal-mask">
     <div class="modal">
       <h2 id="shiftModalTitle" style="margin:0 0 4px; font-size:18px;">编辑班次</h2>
@@ -236,7 +242,6 @@
     </div>
   </div>
 
-  <!-- Admin 登录弹窗 -->
   <div id="adminModal" class="modal-mask">
     <div class="modal">
       <h2 style="margin:0 0 10px; font-size:18px;">Admin 登录</h2>
@@ -253,7 +258,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <script>
-    const ADMIN_PASS = "admin123"; // 部署前可自行修改
+    const ADMIN_PASS = "admin123";
 
     firebase.initializeApp({
       databaseURL: "https://wws553-87594-default-rtdb.firebaseio.com"
@@ -265,8 +270,10 @@
     let staffMap = {};
     let shiftsMap = {};
     let currentTab = "view";
-    let editingTarget = null; // { staffId, dateKey, staffName }
+    let viewMode = "week"; // "week" | "month"
+    let editingTarget = null;
     let weekStart = getMonday(new Date());
+    let monthAnchor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
     const armedActions = new Map();
     const activeTips = new WeakMap();
@@ -285,7 +292,15 @@
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     }
 
-    function getWeekDates() {
+    function getPeriodDates() {
+      if (viewMode === "month") {
+        const y = monthAnchor.getFullYear();
+        const m = monthAnchor.getMonth();
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        const arr = [];
+        for (let day = 1; day <= daysInMonth; day++) arr.push(new Date(y, m, day));
+        return arr;
+      }
       const arr = [];
       for (let i = 0; i < 7; i++) {
         const d = new Date(weekStart);
@@ -386,6 +401,13 @@
       renderStaffList();
     }
 
+    function setViewMode(mode) {
+      viewMode = mode;
+      document.getElementById("modeWeekBtn").classList.toggle("active", mode === "week");
+      document.getElementById("modeMonthBtn").classList.toggle("active", mode === "month");
+      renderSchedule();
+    }
+
     function parseShiftHours(text) {
       if (!text) return 0;
       const clean = String(text).trim();
@@ -394,7 +416,7 @@
       if (!m) return 0;
       const startMin = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
       let endMin = parseInt(m[3], 10) * 60 + parseInt(m[4], 10);
-      if (endMin < startMin) endMin += 24 * 60; // 支持跨午夜
+      if (endMin < startMin) endMin += 24 * 60;
       return Math.round(((endMin - startMin) / 60) * 100) / 100;
     }
 
@@ -406,40 +428,60 @@
       return "";
     }
 
-    function shiftWeek(days) {
-      weekStart.setDate(weekStart.getDate() + days);
+    function shiftPeriod(dir) {
+      if (viewMode === "month") {
+        monthAnchor = new Date(monthAnchor.getFullYear(), monthAnchor.getMonth() + dir, 1);
+      } else {
+        weekStart.setDate(weekStart.getDate() + dir * 7);
+      }
       renderSchedule();
     }
 
-    function goTodayWeek() {
-      weekStart = getMonday(new Date());
+    function goTodayPeriod() {
+      const now = new Date();
+      weekStart = getMonday(now);
+      monthAnchor = new Date(now.getFullYear(), now.getMonth(), 1);
       renderSchedule();
     }
 
     function renderSchedule() {
-      const dates = getWeekDates();
+      const dates = getPeriodDates();
       const todayKey = toDateKey(new Date());
-      const startLabel = `${dates[0].getFullYear()}/${dates[0].getMonth()+1}/${dates[0].getDate()}`;
-      const endLabel = `${dates[6].getMonth()+1}/${dates[6].getDate()}`;
-      document.getElementById("weekLabel").textContent = `${startLabel} - ${endLabel}`;
+      const isMonth = viewMode === "month";
+      const tableEl = document.getElementById("scheduleTable");
+      tableEl.classList.toggle("month-mode", isMonth);
+
+      if (isMonth) {
+        document.getElementById("weekLabel").textContent =
+          `${monthAnchor.getFullYear()}年 ${monthAnchor.getMonth() + 1}月（共 ${dates.length} 天）`;
+        document.getElementById("statShiftsLabel").textContent = "本月已排班次";
+        document.getElementById("statHoursLabel").textContent = "本月总工时";
+      } else {
+        document.getElementById("weekLabel").textContent =
+          `${dates[0].getFullYear()}/${dates[0].getMonth()+1}/${dates[0].getDate()} - ${dates[6].getMonth()+1}/${dates[6].getDate()}`;
+        document.getElementById("statShiftsLabel").textContent = "本周已排班次";
+        document.getElementById("statHoursLabel").textContent = "本周总工时";
+      }
 
       const headHtml = `<tr>
         <th class="staff-head">员工</th>
-        ${dates.map((d, i) => {
+        ${dates.map(d => {
           const dk = toDateKey(d);
-          return `<th class="${dk === todayKey ? 'is-today' : ''}">${WEEKDAYS[i]}<br><span style="font-weight:500;font-size:12px;">${d.getMonth()+1}/${d.getDate()}</span></th>`;
+          const wk = WEEKDAYS[(d.getDay() + 6) % 7];
+          const label = isMonth ? `${d.getDate()}日` : `${d.getMonth()+1}/${d.getDate()}`;
+          return `<th class="${dk === todayKey ? 'is-today' : ''}">${wk}<br><span style="font-weight:500;font-size:11px;">${label}</span></th>`;
         }).join("")}
-        <th>本周工时</th>
+        <th class="hours-head">${isMonth ? "本月工时" : "本周工时"}</th>
       </tr>`;
       document.getElementById("scheduleHead").innerHTML = headHtml;
 
       const staffEntries = Object.entries(staffMap || {}).map(([id, v]) => ({ id, ...(v || {}) }));
-      let weekShiftCount = 0;
-      let weekTotalHours = 0;
+      let periodShiftCount = 0;
+      let periodTotalHours = 0;
 
       if (!staffEntries.length) {
         document.getElementById("scheduleBody").innerHTML =
-          `<tr><td colspan="9" class="muted" style="padding:24px;">暂无员工，请点击右上角「Admin 排班」添加员工。</td></tr>`;
+          `<tr><td colspan="${dates.length + 2}" class="muted" style="padding:24px;">暂无员工，请点击右上角「Admin 排班」添加员工。</td></tr>`;
         document.getElementById("statStaff").textContent = "0";
         document.getElementById("statShifts").textContent = "0";
         document.getElementById("statHours").textContent = "0 小时";
@@ -455,7 +497,7 @@
           const val = rec ? (rec.value || "") : "";
           const note = rec ? (rec.note || "") : "";
           const hrs = parseShiftHours(val);
-          if (val) weekShiftCount++;
+          if (val) periodShiftCount++;
           empHours += hrs;
           const cls = getShiftClass(val);
           const clickAttr = isAdmin ? `onclick="openShiftModal('${emp.id}','${dk}')"` : "";
@@ -466,7 +508,7 @@
         }).join("");
 
         empHours = Math.round(empHours * 100) / 100;
-        weekTotalHours += empHours;
+        periodTotalHours += empHours;
         return `<tr>
           <td class="staff-cell">
             <div>${esc(emp.name)}</div>
@@ -479,8 +521,8 @@
 
       document.getElementById("scheduleBody").innerHTML = rowsHtml;
       document.getElementById("statStaff").textContent = String(staffEntries.length);
-      document.getElementById("statShifts").textContent = String(weekShiftCount);
-      document.getElementById("statHours").textContent = `${Math.round(weekTotalHours * 100) / 100} 小时`;
+      document.getElementById("statShifts").textContent = String(periodShiftCount);
+      document.getElementById("statHours").textContent = `${Math.round(periodTotalHours * 100) / 100} 小时`;
     }
 
     function openShiftModal(staffId, dateKey) {
@@ -507,11 +549,8 @@
       const note = document.getElementById("shiftNoteInput").value.trim();
       const { staffId, dateKey } = editingTarget;
       try {
-        if (!value && !note) {
-          await shiftsRef.child(`${dateKey}/${staffId}`).remove();
-        } else {
-          await shiftsRef.child(`${dateKey}/${staffId}`).set({ value, note, updatedAt: Date.now() });
-        }
+        if (!value && !note) await shiftsRef.child(`${dateKey}/${staffId}`).remove();
+        else await shiftsRef.child(`${dateKey}/${staffId}`).set({ value, note, updatedAt: Date.now() });
         closeModal("shiftModal");
         editingTarget = null;
       } catch (err) {
@@ -531,34 +570,41 @@
       }
     }
 
-    function copyLastWeek(btn) {
-      confirmOnce("copy-week", btn, "确认覆盖本周", async () => {
-        const dates = getWeekDates();
+    function copyPrevPeriod(btn) {
+      confirmOnce("copy-period", btn, "确认覆盖当前", async () => {
         const updates = {};
-        for (const d of dates) {
-          const prev = new Date(d);
-          prev.setDate(d.getDate() - 7);
-          const srcKey = toDateKey(prev);
-          const dstKey = toDateKey(d);
-          updates[dstKey] = shiftsMap[srcKey] || null;
+        if (viewMode === "month") {
+          const y = monthAnchor.getFullYear();
+          const m = monthAnchor.getMonth();
+          const daysInMonth = new Date(y, m + 1, 0).getDate();
+          for (let day = 1; day <= daysInMonth; day++) {
+            const dst = new Date(y, m, day);
+            const src = new Date(y, m - 1, day);
+            updates[toDateKey(dst)] = src.getMonth() === (m + 11) % 12 ? (shiftsMap[toDateKey(src)] || null) : null;
+          }
+        } else {
+          for (const d of getPeriodDates()) {
+            const prev = new Date(d);
+            prev.setDate(d.getDate() - 7);
+            updates[toDateKey(d)] = shiftsMap[toDateKey(prev)] || null;
+          }
         }
         try {
           await shiftsRef.update(updates);
-          showTip("已复制上周排班", "ok", btn);
+          showTip("已复制上一周期", "ok", btn);
         } catch (err) {
           showTip("复制失败：" + err.message, "err", btn);
         }
       });
     }
 
-    function clearThisWeek(btn) {
-      confirmOnce("clear-week", btn, "确认清空本周", async () => {
-        const dates = getWeekDates();
+    function clearCurrentPeriod(btn) {
+      confirmOnce("clear-period", btn, "确认清空当前", async () => {
         const updates = {};
-        for (const d of dates) updates[toDateKey(d)] = null;
+        for (const d of getPeriodDates()) updates[toDateKey(d)] = null;
         try {
           await shiftsRef.update(updates);
-          showTip("已清空本周", "ok", btn);
+          showTip("已清空当前周期", "ok", btn);
         } catch (err) {
           showTip("清空失败：" + err.message, "err", btn);
         }
@@ -610,7 +656,6 @@
       });
     }
 
-    // Firebase 监听
     db.ref(".info/connected").on("value", (snap) => {
       const ok = !!snap.val();
       document.getElementById("connDot").className = "dot " + (ok ? "ok" : "err");
